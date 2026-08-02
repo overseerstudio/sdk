@@ -18,6 +18,7 @@ export type PluginManifest = {
   icon?: { $ref: string };
   extensions?: Array<{ $ref: string }>;
   presets?: Array<{ $ref: string }>;
+  prefabs?: Array<{ $ref: string }>;
   datasets?: Array<{ $ref: string }>;
   themes?: Array<{ id: string; label: string; src: { $ref: string } | string }>;
   locales?: Array<{ id: string; label: string; src: { $ref: string } | string }>;

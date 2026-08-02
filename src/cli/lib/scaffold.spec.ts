@@ -11,6 +11,7 @@ import {
   scaffoldDataset,
   scaffoldExtension,
   scaffoldLocale,
+  scaffoldPrefab,
   scaffoldPreset,
   scaffoldTheme,
   writeFiles,
@@ -120,6 +121,29 @@ describe('scaffoldPreset', () => {
 
   it('patches the plugin manifest with a $ref', () => {
     expect(result.patch).toEqual({ presets: [{ $ref: './presets/starter/manifest.json' }] });
+  });
+});
+
+describe('scaffoldPrefab', () => {
+  const result = scaffoldPrefab(PLUGIN_ID, { slug: 'battle-pair', label: 'Battle pair' });
+
+  it('emits a manifest and README only', () => {
+    const paths = result.files.map(f => f.path).sort();
+    expect(paths).toEqual(['prefabs/battle-pair/README.md', 'prefabs/battle-pair/manifest.json']);
+  });
+
+  it('writes a minimal prefab manifest with one instantiable tile', () => {
+    const manifest = parse(find(result.files, 'manifest.json'));
+    expect(manifest.$schema).toBe('https://overseer.studio/schemas/prefab/manifest.json');
+    expect(manifest.id).toBe('@acme/tools-battle-pair');
+    expect(manifest.label).toBe('Battle pair');
+    const tiles = manifest.tiles as Array<Record<string, unknown>>;
+    expect(tiles).toHaveLength(1);
+    expect(tiles[0]).toMatchObject({ type: '@overseer/text', x: 0, y: 0 });
+  });
+
+  it('patches the plugin manifest with a $ref', () => {
+    expect(result.patch).toEqual({ prefabs: [{ $ref: './prefabs/battle-pair/manifest.json' }] });
   });
 });
 

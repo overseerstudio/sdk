@@ -24,6 +24,7 @@ export type PresetConfig = {
   description: string;
   category?: string;
 };
+export type PrefabConfig = { slug: string; label: string };
 export type ThemeConfig = { slug: string; label: string };
 export type LocaleConfig = { langCode: string; languageName: string };
 export type DatasetConfig = {
@@ -242,12 +243,12 @@ export function scaffoldPreset(
 
   const readme = `# ${preset.label}
 
-An Overseer preset — a ready-made session layout users can drop in.
+An Overseer template — a ready-made session layout users can drop in.
 
 Edit \`manifest.json\` to add screens and tiles. The starter ships one empty
 canvas screen.
 
-See ${DOCS}/plugins/presets/ for the full guide.
+See ${DOCS}/developers/reference/templates/ for the full guide.
 `;
 
   return {
@@ -257,6 +258,63 @@ See ${DOCS}/plugins/presets/ for the full guide.
       { path: `${dir}/README.md`, content: readme },
     ],
     patch: { presets: [{ $ref: `./${dir}/manifest.json` }] },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Prefab (a reusable tile arrangement — ships one instantiable example tile)
+// ---------------------------------------------------------------------------
+
+export function scaffoldPrefab(pluginId: string, prefab: PrefabConfig): ScaffoldResult {
+  const dir = `prefabs/${prefab.slug}`;
+  const id = `${pluginId}-${prefab.slug}`;
+
+  // Tile positions are relative to the prefab's own origin — the app offsets
+  // them to the drop point and re-generates tile ids on every use.
+  const tile = {
+    id: 'tile-1',
+    type: '@overseer/text',
+    name: prefab.label,
+    config: {
+      value: 'Edit manifest.json in this prefab folder to build your tile arrangement',
+      fontSize: '18',
+      align: 'center',
+      verticalAlign: 'middle',
+    },
+    x: 0,
+    y: 0,
+    width: 480,
+    height: 270,
+    parentId: null,
+    transparent: true,
+    visible: true,
+  };
+
+  const manifest = {
+    $schema: `${SCHEMAS}/prefab/manifest.json`,
+    id,
+    label: prefab.label,
+    tiles: [tile],
+  };
+
+  const readme = `# ${prefab.label}
+
+An Overseer prefab — a reusable arrangement of configured tiles users can add
+to any screen from the canvas right-click menu.
+
+Edit \`manifest.json\` to change the tiles. Tile ids only need to be unique
+within the prefab; the app re-generates them on every use. Positions are
+relative to the prefab's top-left corner.
+
+See ${DOCS}/plugins/prefabs/ for the full guide.
+`;
+
+  return {
+    files: [
+      { path: `${dir}/manifest.json`, content: json(manifest) },
+      { path: `${dir}/README.md`, content: readme },
+    ],
+    patch: { prefabs: [{ $ref: `./${dir}/manifest.json` }] },
   };
 }
 

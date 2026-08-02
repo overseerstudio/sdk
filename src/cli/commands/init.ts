@@ -16,6 +16,7 @@ import {
   scaffoldDataset,
   scaffoldExtension,
   scaffoldLocale,
+  scaffoldPrefab,
   scaffoldPreset,
   scaffoldTheme,
   writeFiles,
@@ -136,7 +137,8 @@ export async function initCommand(): Promise<void> {
       required: false,
       options: [
         { value: 'extension', label: 'Extension', hint: 'tile content (Vite + TypeScript)' },
-        { value: 'preset', label: 'Preset', hint: 'a ready-made session layout' },
+        { value: 'preset', label: 'Template', hint: 'a ready-made session layout' },
+        { value: 'prefab', label: 'Prefab', hint: 'a reusable tile arrangement' },
         { value: 'theme', label: 'Theme', hint: 'colors and styling' },
         { value: 'locale', label: 'Locale', hint: 'translations' },
         { value: 'dataset', label: 'Dataset', hint: 'data records' },
@@ -175,17 +177,27 @@ export async function initCommand(): Promise<void> {
   }
 
   if (selections.includes('preset')) {
-    const slug = ensure(await text({ message: 'Preset slug', validate: slugValidator }));
+    const slug = ensure(await text({ message: 'Template slug', validate: slugValidator }));
     const label = ensure(
-      await text({ message: 'Preset label', placeholder: slug, defaultValue: slug }),
+      await text({ message: 'Template label', placeholder: slug, defaultValue: slug }),
     );
-    const desc = ensure(await text({ message: 'Preset description', defaultValue: '' }));
+    const desc = ensure(await text({ message: 'Template description', defaultValue: '' }));
     const res = scaffoldPreset(id, author, icon, {
       slug,
       label,
       description: desc,
       category: category || undefined,
     });
+    patches.push(res.patch);
+    files.push(...res.files);
+  }
+
+  if (selections.includes('prefab')) {
+    const slug = ensure(await text({ message: 'Prefab slug', validate: slugValidator }));
+    const label = ensure(
+      await text({ message: 'Prefab label', placeholder: slug, defaultValue: slug }),
+    );
+    const res = scaffoldPrefab(id, { slug, label });
     patches.push(res.patch);
     files.push(...res.files);
   }
