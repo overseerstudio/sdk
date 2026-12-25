@@ -22,6 +22,12 @@ export type PluginManifest = {
   datasets?: Array<{ $ref: string }>;
   themes?: Array<{ id: string; label: string; src: { $ref: string } | string }>;
   locales?: Array<{ id: string; label: string; src: { $ref: string } | string }>;
+  /**
+   * Files the package keeps although nothing in this version uses them. Campaigns made from an
+   * older version use the plugin's files where they are installed, so a file that a version
+   * removes stops showing in those campaigns. List it here to keep it.
+   */
+  files?: Array<{ $ref: string }>;
 };
 
 export type PluginDistribution = {

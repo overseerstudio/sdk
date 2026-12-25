@@ -3,8 +3,8 @@
 import { builtinModules } from 'module';
 import { resolve } from 'path';
 
+import dts from 'unplugin-dts/vite';
 import { defineConfig } from 'vite';
-import dts from 'vite-plugin-dts';
 
 const nodeBuiltins = [...builtinModules, ...builtinModules.map(m => `node:${m}`)];
 
@@ -47,6 +47,6 @@ export default defineConfig(({ mode }) => {
       },
       minify: true,
     },
-    plugins: [dts()],
+    plugins: [dts({ entryRoot: 'src', exclude: ['src/cli/**', '**/*.spec.ts'] })],
   };
 });

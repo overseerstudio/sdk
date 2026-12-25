@@ -172,7 +172,7 @@ npm run build   # emits dist/index.html, which the manifest references
 
 Restart Overseer after building — plugins load at startup.
 
-See ${DOCS}/extensions/building/ for the full guide.
+See ${DOCS}/reference/extensions/ for the full guide.
 `;
 
   return {
@@ -210,6 +210,8 @@ export function scaffoldPreset(
     id: 'screen-1',
     name: 'Screen 1',
     type: 'canvas',
+    backgroundBlur: 0,
+    backgroundParallax: false,
     backgroundPath: null,
     camera: null,
     clamp: null,
@@ -248,7 +250,7 @@ An Overseer template — a ready-made session layout users can drop in.
 Edit \`manifest.json\` to add screens and tiles. The starter ships one empty
 canvas screen.
 
-See ${DOCS}/developers/reference/templates/ for the full guide.
+See ${DOCS}/reference/templates/ for the full guide.
 `;
 
   return {
@@ -306,7 +308,7 @@ Edit \`manifest.json\` to change the tiles. Tile ids only need to be unique
 within the prefab; the app re-generates them on every use. Positions are
 relative to the prefab's top-left corner.
 
-See ${DOCS}/plugins/prefabs/ for the full guide.
+See ${DOCS}/reference/prefabs/ for the full guide.
 `;
 
   return {
@@ -329,7 +331,7 @@ export function scaffoldTheme(pluginId: string, theme: ThemeConfig): ScaffoldRes
   const css = `/*
  * ${theme.label} theme for Overseer.
  * Override any of the --color-* custom properties below.
- * Reference: ${DOCS}/plugins/themes/
+ * Reference: ${DOCS}/reference/themes/
  */
 
 :root {
@@ -364,6 +366,19 @@ export function scaffoldTheme(pluginId: string, theme: ThemeConfig): ScaffoldRes
   --color-background: #f4f4f5;
   --color-content: #09090b;
   --color-foreground: #fafafa;
+
+  /* Brand mark. The same in light and dark: --color-logo is the inside of the hood,
+     so a light value there stops it reading as a hooded figure. */
+  --color-logo: #09090b;
+  --color-logo-outline: #ffffff;
+
+  /* Tile borders (optional). A 9-slice image drawn around each tile, in border-image syntax.
+     Paths are relative to this file. --tile-border-inset is where the tile content starts.
+  --tile-border: url(./borders/frame.png) 12 fill / 24px round;
+  --tile-border-focus: url(./borders/frame-focus.png) 12 fill / 24px round;
+  --tile-border-inset: 22px;
+  --tile-border-rendering: pixelated;
+  */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -386,7 +401,7 @@ export function scaffoldTheme(pluginId: string, theme: ThemeConfig): ScaffoldRes
 
 An Overseer theme. Edit \`theme.css\` to restyle the app's --color-* tokens.
 
-See ${DOCS}/plugins/themes/ for the full list of properties.
+See ${DOCS}/reference/themes/ for the full list of properties.
 `;
 
   return {
@@ -426,7 +441,7 @@ export function scaffoldLocale(pluginId: string, locale: LocaleConfig): Scaffold
 
 Overseer translations in Fluent (.ftl) format.
 
-See ${DOCS}/plugins/locales/ for the full guide.
+See ${DOCS}/reference/locales/ for the full guide.
 `;
 
   return {
@@ -489,7 +504,7 @@ export function scaffoldDataset(dataset: DatasetConfig): ScaffoldResult {
 
 An Overseer ${dataset.type} dataset.
 
-See ${DOCS}/plugins/datasets/ for the full guide.
+See ${DOCS}/reference/datasets/ for the full guide.
 `,
   });
 

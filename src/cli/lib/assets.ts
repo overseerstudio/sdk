@@ -3,15 +3,36 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+// The app inlines these images into the theme CSS when it loads a plugin
+// (app/src/modules/plugin/main/inlineThemeAssets.ts). Keep the patterns the same, so the
+// tarball holds every file the app will look for.
+const THEME_URL = /url\(\s*(['"]?)(.*?)\1\s*\)/g;
+const NOT_RELATIVE = /^$|^[a-z][a-z\d+.-]*:|^[/\\#]/i;
+
 type ManifestLike = {
   description?: string | { $ref: string };
   icon?: { $ref: string };
   extensions?: Array<{ $ref: string }>;
   presets?: Array<{ $ref: string }>;
+  prefabs?: Array<{ $ref: string }>;
   themes?: Array<{ src?: { $ref: string } }>;
   locales?: Array<{ src?: { $ref: string } }>;
   datasets?: Array<{ $ref: string }>;
+  files?: Array<{ $ref: string }>;
 };
+
+type TileLike = { config?: Record<string, unknown> };
+
+/** Every `$ref` anywhere in a value: a tile's config, a deck's card list, tile state. */
+function collectRefs(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(collectRefs);
+  if (typeof value !== 'object' || value === null) return [];
+  if ('$ref' in value) {
+    const ref = (value as { $ref?: unknown }).$ref;
+    return typeof ref === 'string' ? [ref] : [];
+  }
+  return Object.values(value).flatMap(collectRefs);
+}
 
 export async function collectAssets(pluginDir: string, manifest: ManifestLike): Promise<string[]> {
   const assets = new Set<string>();
@@ -33,6 +54,25 @@ export async function collectAssets(pluginDir: string, manifest: ManifestLike): 
     const containingDir = path.dirname(containingFilePath);
     const absPath = path.resolve(containingDir, ref);
     return normalize(path.relative(pluginDir, absPath));
+  }
+
+  // Files referenced by tiles in a preset or prefab, at any depth. A $ref must be nested under
+  // an extension config field name: at the root of config it resolves to nothing — the app
+  // replaces the whole config object with undefined and the asset silently never enters the
+  // tarball. Fail loudly instead.
+  function addTileRefs(manifestRel: string, manifestPath: string, tiles: TileLike[] | undefined) {
+    for (const tile of tiles ?? []) {
+      const config = tile?.config;
+      if (config && '$ref' in config) {
+        throw new Error(
+          `Invalid tile config in ${manifestRel}: a $ref cannot sit at the root of "config". ` +
+            `Nest it under the extension's config field, e.g. { "url": { "$ref": "${String(config.$ref)}" } }.`,
+        );
+      }
+    }
+    for (const ref of collectRefs(tiles)) {
+      add(resolveRef(manifestPath, ref));
+    }
   }
 
   const pluginManifestPath = path.join(pluginDir, 'manifest.json');
@@ -96,7 +136,7 @@ export async function collectAssets(pluginDir: string, manifest: ManifestLike): 
     const state = presetJson.state as
       | {
           screens?: Array<{ backgroundPath?: { $ref?: string } }>;
-          tiles?: Array<{ config?: Record<string, unknown> }>;
+          tiles?: TileLike[];
         }
       | undefined;
 
@@ -105,21 +145,33 @@ export async function collectAssets(pluginDir: string, manifest: ManifestLike): 
         add(resolveRef(presetManifestPath, screen.backgroundPath.$ref));
       }
     }
-    for (const tile of state?.tiles ?? []) {
-      for (const value of Object.values(tile?.config ?? {})) {
-        if (value && typeof value === 'object' && '$ref' in value) {
-          const ref = (value as { $ref?: unknown }).$ref;
-          if (typeof ref === 'string') {
-            add(resolveRef(presetManifestPath, ref));
-          }
-        }
-      }
-    }
+    addTileRefs(presetManifestRel, presetManifestPath, state?.tiles);
+  }
+
+  for (const prefab of manifest.prefabs ?? []) {
+    const prefabManifestRel = resolveRef(pluginManifestPath, prefab.$ref);
+    add(prefabManifestRel);
+
+    const prefabManifestPath = path.join(pluginDir, prefabManifestRel);
+    const prefabJson = JSON.parse(fs.readFileSync(prefabManifestPath, 'utf-8')) as {
+      tiles?: TileLike[];
+    };
+    addTileRefs(prefabManifestRel, prefabManifestPath, prefabJson.tiles);
   }
 
   for (const entry of [...(manifest.themes ?? []), ...(manifest.locales ?? [])]) {
     if (entry?.src?.$ref) {
       add(resolveRef(pluginManifestPath, entry.src.$ref));
+    }
+  }
+
+  // Images a theme names in its CSS (tile borders), relative to the CSS file.
+  for (const theme of manifest.themes ?? []) {
+    if (!theme?.src?.$ref) continue;
+    const cssRel = resolveRef(pluginManifestPath, theme.src.$ref);
+    const cssPath = path.join(pluginDir, cssRel);
+    for (const [, , url] of fs.readFileSync(cssPath, 'utf-8').matchAll(THEME_URL)) {
+      if (!NOT_RELATIVE.test(url)) add(resolveRef(cssPath, url.replace(/[?#].*$/, '')));
     }
   }
 
@@ -138,6 +190,11 @@ export async function collectAssets(pluginDir: string, manifest: ManifestLike): 
     if (source?.local?.$ref) {
       add(resolveRef(datasetManifestPath, source.local.$ref));
     }
+  }
+
+  // Files no part of this version uses, kept for campaigns made from an older version
+  for (const file of manifest.files ?? []) {
+    if (file?.$ref) add(resolveRef(pluginManifestPath, file.$ref));
   }
 
   return Array.from(assets).sort();

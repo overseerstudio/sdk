@@ -54,6 +54,8 @@ export * from './modules/listeners';
 export * from './modules/toasts';
 export * from './modules/data';
 export * from './modules/state';
+export * from './modules/search';
 
 export type * from './modules/listeners';
 export type * from './modules/data/types';
+export type * from './modules/search/types';
